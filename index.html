@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Copper Contract Advisor</title>
+
+<style>
+body {
+    font-family: Tahoma, Arial, sans-serif;
+    background: #f4f6f9;
+    margin: 0;
+    padding: 30px 15px;
+    color: #243447;
+}
+
+.container {
+    max-width: 850px;
+    margin: auto;
+    background: white;
+    padding: 35px;
+    border-radius: 16px;
+    box-shadow: 0 5px 25px #00000012;
+}
+
+h1 {
+    text-align: center;
+    color: #a85b32;
+    font-size: 32px;
+}
+
+h2 {
+    text-align: center;
+    font-size: 21px;
+}
+
+p {
+    line-height: 2;
+}
+
+textarea {
+    width: 100%;
+    height: 230px;
+    padding: 15px;
+    box-sizing: border-box;
+    border: 1px solid #ccd2da;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 15px;
+    line-height: 2;
+    resize: vertical;
+}
+
+button {
+    background: #a85b32;
+    color: white;
+    border: none;
+    padding: 14px 28px;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 16px;
+    cursor: pointer;
+    margin-top: 15px;
+}
+
+button:hover {
+    background: #854525;
+}
+
+.result {
+    background: #f0f8f3;
+    border-right: 5px solid #27864a;
+    padding: 20px;
+    margin-top: 20px;
+    border-radius: 8px;
+}
+
+.warning {
+    background: #fff5dd;
+    padding: 20px;
+    margin-top: 20px;
+    border-radius: 8px;
+}
+
+footer {
+    text-align: center;
+    color: #777;
+    font-size: 12px;
+    margin-top: 35px;
+    line-height: 2;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1 dir="ltr">Copper Contract Advisor</h1>
+
+<h2>مشاور هوشمند قراردادهای زنجیره تأمین مس</h2>
+
+<p>
+متن مکالمه یا مکاتبه تجاری میان اعضای زنجیره تأمین مس
+را وارد کنید تا قرارداد مناسب برای همکاری پیشنهاد شود.
+</p>
+
+<textarea id="conversation"
+placeholder="متن مکالمه یا مکاتبه را اینجا وارد کنید..."></textarea>
+
+<button onclick="analyze()">تحلیل مکالمه</button>
+
+<div id="output" aria-live="polite"></div>
+
+<footer>
+Copper Contract Advisor<br>
+Rule-Based Expert System<br>
+Supply Chain Planning
+</footer>
+
+</div>
+
+<script>
+
+const contracts = [
+    {
+        name: "Quantity Discount",
+        persian: "قرارداد تخفیف مقداری",
+        rules: [
+            ["تخفیف", "کاهش قیمت", "قیمت کمتر", "ارزان تر"],
+            ["حجم سفارش", "مقدار سفارش", "سفارش بزرگ",
+             "خرید بیشتر", "حجم خرید"]
+        ],
+        reason: "طرفین به دنبال کاهش قیمت واحد در ازای افزایش مقدار سفارش هستند.",
+        application: "تعیین قیمت واحد متفاوت برای سطوح مختلف مقدار هر سفارش."
+    },
+    {
+        name: "Revenue Sharing",
+        persian: "قرارداد تسهیم درآمد",
+        rules: [
+            ["درآمد", "درآمد فروش", "مبلغ فروش"],
+            ["سهم", "درصد", "مشارکت", "تسهیم"]
+        ],
+        reason: "طرفین به دنبال مشارکت در درآمد حاصل از فروش محصول هستند.",
+        application: "تعیین قیمت اولیه و سهم هر طرف از درآمد فروش."
+    },
+    {
+        name: "Total Minimum Commitment",
+        persian: "قرارداد حداقل تعهد کل خرید",
+        rules: [
+            ["حداقل", "تضمین خرید", "تعهد خرید"],
+            ["سالانه", "سال", "دوره", "مجموع خرید", "کل خرید"]
+        ],
+        reason: "تأمین کننده خواهان تضمین حداقل خرید در یک دوره مشخص است.",
+        application: "تعیین حداقل خرید تجمعی با امکان تغییر مقدار سفارش در طول دوره."
+    },
+    {
+        name: "Option Contract",
+        persian: "قرارداد اختیار خرید",
+        rules: [
+            ["رزرو", "حق خرید", "اختیار خرید"],
+            ["بدون الزام", "بدون تعهد", "عدم الزام",
+             "در صورت نیاز", "اجباری نباشد"]
+        ],
+        reason: "خریدار به دنبال حفظ انعطاف پذیری بدون الزام به خرید است.",
+        application: "رزرو ظرفیت در ازای پرداخت حق اختیار و تعیین قیمت اعمال اختیار."
+    }
+];
+
+function normalize(text) {
+    return text
+        .replace(/ي/g, "ی")
+        .replace(/ك/g, "ک")
+        .replace(/\u200c/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .toLowerCase();
+}
+
+function analyze() {
+
+    const text = normalize(
+        document.getElementById("conversation").value
+    );
+
+    const output = document.getElementById("output");
+
+    output.innerHTML = "";
+
+    if (!text) {
+        output.innerHTML =
+        '<div class="warning">لطفاً متن مکالمه را وارد کنید.</div>';
+        return;
+    }
+
+    const results = contracts.filter(contract =>
+        contract.rules.every(group =>
+            group.some(word => text.includes(normalize(word)))
+        )
+    );
+
+    if (results.length === 0) {
+
+        output.innerHTML = `
+        <div class="warning">
+        <strong>قرارداد مناسبی با قواعد فعلی شناسایی نشد.</strong>
+        <p>
+        لطفاً درباره شرایط قیمت، مقدار خرید،
+        تعهدات طرفین و نحوه تقسیم درآمد
+        اطلاعات بیشتری ارائه کنید.
+        </p>
+        </div>`;
+
+        return;
+    }
+
+    results.forEach(contract => {
+
+        output.innerHTML += `
+        <div class="result">
+
+        <h3>${contract.persian}</h3>
+
+        <h4 dir="ltr">${contract.name}</h4>
+
+        <strong>دلیل پیشنهاد قرارداد:</strong>
+        <p>${contract.reason}</p>
+
+        <strong>نحوه کاربرد قرارداد:</strong>
+        <p>${contract.application}</p>
+
+        </div>`;
+
+    });
+}
+
+</script>
+
+</body>
+</html>
